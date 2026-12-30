@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>元素炼金工坊 · Elemental Alchemy</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Studio Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-orb" aria-hidden="true">⚗</div>
+        <div class="brand-text">
+          <h1>元素炼金工坊</h1>
+          <span class="subtitle">Elemental Alchemy Sandbox</span>
+        </div>
+      </div>
+
+      <div class="toolbar-group" role="group" aria-label="播放控制">
+        <button id="btnPlayPause" class="btn btn-primary" title="播放 / 暂停 (空格)">
+          <span class="icon">⏸</span><span class="label">暂停</span>
+        </button>
+        <button id="btnStep" class="btn" title="单步演算 (S)">
+          <span class="icon">⏭</span><span class="label">单步</span>
+        </button>
+        <div class="segmented" id="speedControl" role="group" aria-label="演算速度">
+          <button class="seg-btn" data-speed="0.5">0.5x</button>
+          <button class="seg-btn active" data-speed="1">1x</button>
+          <button class="seg-btn" data-speed="2">2x</button>
+        </div>
+      </div>
+
+      <div class="toolbar-group" role="group" aria-label="视觉与音效">
+        <button id="btnThermal" class="btn toggle-btn" title="热力图模式 (T)">
+          <span class="icon">🌡</span><span class="label">热力图</span>
+        </button>
+        <button id="btnGlow" class="btn toggle-btn active" title="粒子辉光 (G)">
+          <span class="icon">✨</span><span class="label">辉光</span>
+        </button>
+        <button id="btnSound" class="btn toggle-btn active" title="音效开关 (M)">
+          <span class="icon">🔊</span><span class="label">音效</span>
+        </button>
+      </div>
+
+      <div class="toolbar-group" role="group" aria-label="场景与工具">
+        <div class="select-wrap">
+          <select id="presetSelect" aria-label="场景预设"></select>
+        </div>
+        <button id="btnReloadPreset" class="btn btn-icon" title="重置当前预设">↻</button>
+        <button id="btnJournal" class="btn btn-journal" title="查看炼金图鉴">
+          <span>📖</span><span>炼金图鉴</span>
+          <span id="journalBadge" class="badge">0/14</span>
+        </button>
+        <button id="btnSave" class="btn" title="保存画布快照 (JSON)">保存</button>
+        <button id="btnLoad" class="btn" title="载入画布快照 (JSON)">载入</button>
+        <input id="fileLoadInput" type="file" accept=".json,application/json" hidden />
+        <button id="btnScreenshot" class="btn" title="导出高清 PNG 截图">截图</button>
+        <button id="btnClear" class="btn btn-danger" title="清空画布 (C)">清空</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left Sidebar: Element Palette -->
+      <aside class="sidebar">
+        <div class="sidebar-scroll" id="paletteContainer"></div>
+
+        <!-- Active Element Detail Card -->
+        <section class="element-card" id="activeElementCard" aria-live="polite">
+          <div class="card-header">
+            <span class="card-swatch" id="cardSwatch"></span>
+            <div>
+              <h2 id="cardName">沙子</h2>
+              <span class="card-en" id="cardEn">Sand</span>
+            </div>
+            <span class="card-hotkey" id="cardHotkey"></span>
+          </div>
+          <p class="card-desc" id="cardDesc"></p>
+          <div class="card-meta">
+            <div class="meta-item">
+              <span class="meta-label">密度</span>
+              <span class="meta-val" id="cardDensity">—</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">初始温度</span>
+              <span class="meta-val" id="cardTemp">—</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">形态</span>
+              <span class="meta-val" id="cardState">—</span>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Center Simulation Stage -->
+      <section class="stage-column">
+        <div class="brush-bar">
+          <div class="brush-control">
+            <label for="brushSize">笔刷大小</label>
+            <input id="brushSize" type="range" min="1" max="20" value="4" />
+            <span id="brushSizeValue" class="mono-val">4</span>
+          </div>
+          <div class="segmented" id="brushShapeControl" role="group" aria-label="笔刷形状">
+            <button class="seg-btn active" data-shape="circle">圆形</button>
+            <button class="seg-btn" data-shape="square">方形</button>
+            <button class="seg-btn" data-shape="spray">喷雾</button>
+          </div>
+          <div class="brush-tip">
+            左键绘制 · 右键擦除 · 滚轮调笔刷 · 空格暂停 · <code>T</code> 热力图
+          </div>
+        </div>
+
+        <div class="canvas-stage" id="canvasStage">
+          <div class="canvas-frame" id="canvasFrame">
+            <canvas id="simCanvas" width="240" height="150"></canvas>
+            <canvas id="glowCanvas" width="240" height="150"></canvas>
+            <canvas id="uiCanvas"></canvas>
+          </div>
+        </div>
+
+        <footer class="hud-bar">
+          <div class="hud-item">
+            <span class="hud-dot"></span>
+            <span class="hud-label">FPS</span>
+            <span class="hud-val" id="hudFps">0</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">粒子</span>
+            <span class="hud-val" id="hudParticles">0</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">步数</span>
+            <span class="hud-val" id="hudTick">0</span>
+          </div>
+          <div class="hud-sep"></div>
+          <div class="hud-item">
+            <span class="hud-label">坐标</span>
+            <span class="hud-val" id="hudCoords">—</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">元素</span>
+            <span class="hud-val" id="hudElement">—</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">温度</span>
+            <span class="hud-val temp-val" id="hudTemp">—</span>
+          </div>
+          <div class="hud-preset-desc" id="hudPresetDesc"></div>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <!-- Discovery Journal Modal -->
+  <div class="modal-backdrop" id="journalModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="journalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="journalTitle">📖 炼金反应图鉴</h2>
+          <p class="modal-subtitle">在画布中自由组合元素，解锁全部 14 种隐藏反应</p>
+        </div>
+        <div class="modal-header-right">
+          <span class="modal-progress" id="modalProgress">0 / 14</span>
+          <button id="btnCloseJournal" class="btn btn-icon" aria-label="关闭">✕</button>
+        </div>
+      </div>
+      <div class="journal-grid" id="journalGrid"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Classic scripts for file:// compatibility (no CORS module restrictions) -->
+  <script src="engine.js"></script>
+  <script src="presets.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
